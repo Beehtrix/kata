@@ -72,7 +72,10 @@ func ResolveProjectIDAndNameWithClient(
 }
 
 // ResolveProjectIDAndNameWithDaemonHeaders is
-// ResolveProjectIDAndNameWithClient with extra request headers.
+// ResolveProjectIDAndNameWithClient with extra request headers. When the
+// daemon resolves a renamed project through its alias but the local
+// .kata.toml cannot be rewritten, the canonical project is still returned and
+// the failure becomes a warning, so a read command can show its result.
 func ResolveProjectIDAndNameWithDaemonHeaders(
 	a DaemonAPI,
 	startPath string,
@@ -87,11 +90,24 @@ func ResolveProjectIDAndNameWithDaemonHeaders(
 		return 0, "", err
 	}
 	if repair != nil {
-		if err := repair(name); err != nil {
-			return 0, "", err
+		if rerr := repair(name); rerr != nil {
+			warnBindingNotUpdated(a.Ctx, body, name, rerr)
 		}
 	}
 	return id, name, nil
+}
+
+// warnBindingNotUpdated tells the user that the daemon returned a new
+// canonical project name but the local .kata.toml could not be rewritten.
+// Commands that repair after their mutation keep using workspace_repair_failed
+// in FinishMutation; callers of this resolver continue with the new name.
+func warnBindingNotUpdated(ctx context.Context, body map[string]any, canonical string, repairErr error) {
+	cause := strings.TrimPrefix(repairErr.Error(), "rewrite .kata.toml: ")
+	if previous, _ := body["name"].(string); previous != "" && previous != canonical {
+		Warnf(ctx, "project %q is now %q; could not update .kata.toml: %s", previous, canonical, cause)
+		return
+	}
+	Warnf(ctx, "project is now %q; could not update .kata.toml: %s", canonical, cause)
 }
 
 // PostProjectResolve sends one project resolve request and returns the

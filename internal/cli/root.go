@@ -83,6 +83,7 @@ func NewRootCmd(build func() []*cobra.Command) *cobra.Command {
 		},
 		PersistentPreRunE: func(cmd *cobra.Command, _ []string) error {
 			ctx := selection.WithTranscriptPolicy(cmd.Context(), nil)
+			ctx = WithWarningWriter(ctx, cmd.ErrOrStderr())
 			path := cmd.CommandPath()
 			if path != "kata tui" && path != "kata daemon" && !strings.HasPrefix(path, "kata daemon ") && path != "kata mcp" && !strings.HasPrefix(path, "kata mcp ") {
 				ctx = selection.WithTranscriptPolicy(ctx, lazyEventTranscriptPolicy(config.ReadCloseTranscriptConfig))

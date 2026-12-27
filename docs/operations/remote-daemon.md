@@ -128,7 +128,10 @@ named project selectors instead of silently performing a different operation.
 When a mutation resolves a renamed workspace through its alias, the CLI repairs
 `.kata.toml` from the successful response. If that local repair fails, the CLI
 reports `workspace_repair_failed` and confirms that the mutation succeeded;
-repair the binding without repeating the mutation.
+repair the binding without repeating the mutation. A command that only reads
+(for example `kata list` or `kata ready`) still shows its result when that
+repair fails: it warns on stderr that the project has a new name and that
+`.kata.toml` could not be updated.
 
 Bare issue references and ULIDs use the workspace alias, including after a
 project rename or merge. Passing `--project` or a qualified issue reference
